@@ -1,0 +1,33 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:15
+    container_name: orderdb
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: orders
+    ports:
+      - '5432:5432'
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  nats-streaming:
+    image: nats-streaming:0.24.6
+    container_name: nats-streaming
+    ports:
+      - '4222:4222'
+      - '8222:8222'
+
+  order-service:
+    build: .
+    container_name: order-service
+    depends_on:
+      - postgres
+      - nats-streaming
+    ports:
+      - '8080:8080'
+    environment:
+      DATABASE_URL: postgres://user:password@postgres:5432/orders?sslmode=disable
+      NATS_URL: nats://nats-streaming:4222
